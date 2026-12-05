@@ -1,4 +1,5 @@
 {
+  
   /*#if mv3*/
   "manifest_version": 3,
   /*#else*/
@@ -82,6 +83,8 @@
   },
   /*#if mv3*/
   "action": {
+
+
     /*#if supports_browser_style*/
     "browser_style": false,
     /*#endif*/
@@ -156,6 +159,8 @@
   /*#if mv3*/
   "web_accessible_resources": [{
     "resources": [
+    "audio/*",
+
       "css/popup-fonts.css",
       "css/selection.css",
       "data/hanzi-writer-data/*.json",
@@ -165,6 +170,8 @@
   }],
   /*#else*/
   "web_accessible_resources": [
+    "audio/*",
+
     "css/popup-fonts.css",
     "css/selection.css",
     "data/hanzi-writer-data/*.json",

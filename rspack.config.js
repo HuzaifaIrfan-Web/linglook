@@ -418,7 +418,12 @@ function getExtConfig(options) {
   const copyPatterns = [
     'css/*',
     options.supportsSvgIcons ? 'images/*.svg' : 'images/*',
+    'popup/*',
     'data/*',
+    'audio/*',
+    'audio/arch/*',
+    'audio/dong/*',
+    'audio/yoyo/*',
     'data/hanzi-writer-data/*',
     'fonts/*',
     '_locales/**/*',

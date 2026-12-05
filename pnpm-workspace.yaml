@@ -3,3 +3,5 @@ allowBuilds:
   core-js: true
   esbuild: true
   spawn-sync: true
+patchedDependencies:
+  pinyin-to-zhuyin: patches/pinyin-to-zhuyin.patch

@@ -16,7 +16,7 @@ import { QueryResult } from '../query';
 import { renderArrow } from './arrow';
 import { renderCloseButton } from './close';
 import { renderCopyOverlay } from './copy-overlay';
-import { CopyState } from './copy-state';
+// import { CopyState } from './copy-state';
 import { updateExpandable } from './expandable';
 import { addFontStyles, removeFontStyles } from './font-styles';
 import { renderKanjiEntries } from './kanji';
@@ -288,68 +288,68 @@ export function renderPopup(
   }
 
   // Render the copy overlay if needed
-  if (showOverlay(options.copyState)) {
-    contentContainer.append(
-      html(
-        'div',
-        { class: 'grid-stack' },
-        // Dictionary content
-        html('div', {}, ...contentContainer.children),
-        renderCopyOverlay({
-          copyState: options.copyState,
-          includeAllSenses: options.copy?.includeAllSenses !== false,
-          includeLessCommonHeadwords:
-            options.copy?.includeLessCommonHeadwords !== false,
-          includePartOfSpeech: options.copy?.includePartOfSpeech !== false,
-          kanjiReferences: options.kanjiReferences,
-          onCancelCopy: options.onCancelCopy,
-          onCopy: options.onCopy,
-          result: resultToShow ? result : undefined,
-          series: options.dictToShow,
-          showKanjiComponents: options.showKanjiComponents,
-          hanziDisplay: options.hanziDisplay,
-        })
-      )
-    );
+  // if (showOverlay(options.copyState)) {
+  //   contentContainer.append(
+  //     html(
+  //       'div',
+  //       { class: 'grid-stack' },
+  //       // Dictionary content
+  //       html('div', {}, ...contentContainer.children),
+  //       renderCopyOverlay({
+  //         copyState: options.copyState,
+  //         includeAllSenses: options.copy?.includeAllSenses !== false,
+  //         includeLessCommonHeadwords:
+  //           options.copy?.includeLessCommonHeadwords !== false,
+  //         includePartOfSpeech: options.copy?.includePartOfSpeech !== false,
+  //         kanjiReferences: options.kanjiReferences,
+  //         onCancelCopy: options.onCancelCopy,
+  //         onCopy: options.onCopy,
+  //         result: resultToShow ? result : undefined,
+  //         series: options.dictToShow,
+  //         showKanjiComponents: options.showKanjiComponents,
+  //         hanziDisplay: options.hanziDisplay,
+  //       })
+  //     )
+  //   );
 
-    // Set the overlay styles for the window, but wait a moment so we can
-    // transition the styles in.
-    requestAnimationFrame(() => {
-      // TODO: Drop the class and just keep the data attribute once we've
-      // converted everything to Tailwind
-      windowElem.classList.add('-has-overlay');
-      windowElem.dataset.hasOverlay = 'true';
-    });
-  }
+  //   // Set the overlay styles for the window, but wait a moment so we can
+  //   // transition the styles in.
+  //   requestAnimationFrame(() => {
+  //     // TODO: Drop the class and just keep the data attribute once we've
+  //     // converted everything to Tailwind
+  //     windowElem.classList.add('-has-overlay');
+  //     windowElem.dataset.hasOverlay = 'true';
+  //   });
+  // }
 
   // Set copy styles
-  switch (options.copyState.kind) {
-    case 'active':
-      windowElem.classList.add('-copy-active');
-      break;
+  // switch (options.copyState.kind) {
+  //   case 'active':
+  //     windowElem.classList.add('-copy-active');
+  //     break;
 
-    case 'error':
-      windowElem.classList.add('-copy-error');
-      break;
+  //   case 'error':
+  //     windowElem.classList.add('-copy-error');
+  //     break;
 
-    case 'finished':
-      windowElem.classList.add('-copy-finished');
-      break;
-  }
+  //   case 'finished':
+  //     windowElem.classList.add('-copy-finished');
+  //     break;
+  // }
 
   // Generate status bar contents
-  const copyDetails = renderCopyDetails({
-    copyNextKey: options.copyNextKey,
-    copyState: options.copyState,
-    series: resultToShow?.type || 'words',
-  });
+  // const copyDetails = renderCopyDetails({
+  //   copyNextKey: options.copyNextKey,
+  //   copyState: options.copyState,
+  //   series: resultToShow?.type || 'words',
+  // });
 
   let statusBar: HTMLElement | null = null;
-  if (copyDetails) {
-    statusBar = copyDetails;
-  } else if (hasResult && result?.resultType === 'db-updating') {
-    statusBar = renderUpdatingStatus();
-  }
+  // if (copyDetails) {
+  //   statusBar = copyDetails;
+  // } else if (hasResult && result?.resultType === 'db-updating') {
+  //   statusBar = renderUpdatingStatus();
+  // }
 
   let contentWrapper = contentContainer;
   if (statusBar) {
@@ -472,12 +472,12 @@ function resetContainer({
   return windowDiv;
 }
 
-function showOverlay(copyState: CopyState): boolean {
-  return (
-    (copyState.kind === 'active' || copyState.kind === 'error') &&
-    (copyState.mode === 'touch' || copyState.mode === 'mouse')
-  );
-}
+// function showOverlay(copyState: CopyState): boolean {
+//   return (
+//     (copyState.kind === 'active' || copyState.kind === 'error') &&
+//     (copyState.mode === 'touch' || copyState.mode === 'mouse')
+//   );
+// }
 
 export function renderPopupArrow(options: {
   direction: 'vertical' | 'horizontal';

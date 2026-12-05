@@ -1,0 +1,7 @@
+{
+  "/home/admi/servers/linglook/node_modules/.pnpm_patches/pinyin-to-zhuyin@1.1.0": {
+    "patchedPkg": "pinyin-to-zhuyin",
+    "applyToAll": true,
+    "packageKey": "pinyin-to-zhuyin@1.1.0"
+  }
+}
