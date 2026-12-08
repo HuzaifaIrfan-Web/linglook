@@ -12,6 +12,7 @@
   /*#endif*/
   "author": "Phong Phan + Huzaifa Irfan",
   "version": "1.2.2.1",
+  "homepage_url": "https://github.com/HuzaifaIrfan-Web/linglook",
   /*#if supports_browser_specific_settings*/
   "browser_specific_settings": {
     "gecko": {
