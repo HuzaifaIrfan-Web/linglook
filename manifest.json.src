@@ -6,12 +6,12 @@
   "manifest_version": 2,
   /*#endif*/
   /*#if include_rikaichamp_name*/
-  "name": "LingLook",
+  "name": "LingLook-tone-reader",
   /*#else*/
-  "name": "LingLook",
+  "name": "LingLook-tone-reader",
   /*#endif*/
-  "author": "Phong Phan",
-  "version": "1.2.2",
+  "author": "Phong Phan + Huzaifa Irfan",
+  "version": "1.2.2.1",
   /*#if supports_browser_specific_settings*/
   "browser_specific_settings": {
     "gecko": {

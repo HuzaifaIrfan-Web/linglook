@@ -1,63 +1,113 @@
 // @ts-expect-error pinyin-to-zhuyin does not ship TypeScript declarations
-import { p2z, z2p } from "pinyin-to-zhuyin";
+// document.addEventListener("click", (e) => {
+//   // const selectedText = window.getSelection().toString().trim().toLowerCase();
+//   // if (!selectedText) return;
+//   //     console.log("Selected text:", selectedText);
+//   //   // const target = e.target;
+//   //   // if (!target || !target.textContent) return;
+//   //   // const text = target.textContent.trim().toLowerCase();
+//   //   // console.log("Clicked text:", text);
+//   const range = document.caretRangeFromPoint?.(e.clientX, e.clientY);
+//   if (!range) return;
+//   const node = range.startContainer;
+//   if (node.nodeType !== Node.TEXT_NODE) return;
+//   const text = node.textContent;
+//   const offset = range.startOffset;
+//   let start = offset;
+//   let end = offset;
+//   while (start > 0 && isWordChar(text[start - 1])) {
+//     start--;
+//   }
+//   while (end < text.length && isWordChar(text[end])) {
+//     end++;
+//   }
+//   const word = text.slice(start, end).trim().toLowerCase();
+//   if (word.length === 0) return;
+//   playWord(word);
+// });
+import {
+  Gloss,
+  KanjiInfo,
+  LangSource,
+  ReadingInfo,
+  groupSenses,
+} from '@birchill/jpdict-idb';
+import { countMora, moraSubstring } from '@birchill/normal-jp';
+import { getHanviet } from 'hanviet-pinyin-words';
+import PinyinConverter from 'pinyin-converter';
+import { p2z, z2p } from 'pinyin-to-zhuyin';
 import browser from 'webextension-polyfill';
+
+import { Sense, WordResult } from '../../background/search-result';
+import { PartOfSpeechDisplay } from '../../common/content-config-params';
+import { highPriorityLabels } from '../../common/priority-labels';
+import { html } from '../../utils/builder';
+import { convert_to_toned_pinyin, convert_to_zhuyin } from '../../utils/romaji';
+import { getFilteredTags } from '../../utils/verb-tags';
+
+import { NamePreview } from '../query';
+
+import { CopyState } from './copy-state';
+import { renderStar } from './icons';
+import { getLangTag } from './lang-tag';
+import { renderMetadata } from './metadata';
+import { renderName } from './names';
+import { getSelectedIndex } from './selected-index';
+import { containerHasSelectedText } from './selection';
+import type { ShowPopupOptions, StartCopyCallback } from './show-popup';
 
 const p2z_options = {
   tonemarks: true,
   inputHasToneMarks: true,
-  convertPunctuation: false
+  convertPunctuation: false,
 };
 
 const z2p_options = {
-  erhuaTone: "after-r",
-  nlUmlautU: "preserveUmlaut",
+  erhuaTone: 'after-r',
+  nlUmlautU: 'preserveUmlaut',
   tonemarks: true,
   markNeutralTone: false,
-  apostrophes: "auto"
+  apostrophes: 'auto',
 };
-
 
 const z2np_options = {
-  erhuaTone: "after-r",
-  nlUmlautU: "preserveUmlaut",
+  erhuaTone: 'after-r',
+  nlUmlautU: 'preserveUmlaut',
   tonemarks: false,
   markNeutralTone: false,
-  apostrophes: "auto"
+  apostrophes: 'auto',
 };
-
-
-
 
 const AudioType = {
-  Off: "off",
-  Yoyo: "yoyo",
-  Dong: "dong",
-  Arch: "arch",
-  TTS: "tts",
+  Off: 'off',
+  Yoyo: 'yoyo',
+  Dong: 'dong',
+  Arch: 'arch',
+  TTS: 'tts',
 
-  AltYoyoDong: "altyoyodong",
-  AltYoyoArch: "altyoyoarch",
+  AltYoyoDong: 'altyoyodong',
+  AltYoyoArch: 'altyoyoarch',
 
-  AltDongYoyo: "altdongyoyo",
-  AltDongArch: "altdongarch",
+  AltDongYoyo: 'altdongyoyo',
+  AltDongArch: 'altdongarch',
 
-  AltArchYoyo: "altarchyoyo",
-  AltArchDong: "altarchdong",
+  AltArchYoyo: 'altarchyoyo',
+  AltArchDong: 'altarchdong',
 
-  AltYoyoDongArch: "altyoyodongarch",
-  AltYoyoArchDong: "altyoyoarchdong",
+  AltYoyoDongArch: 'altyoyodongarch',
+  AltYoyoArchDong: 'altyoyoarchdong',
 
-  AltDongYoyoArch: "altdongyoyoarch",
-  AltDongArchYoyo: "altdongarchyoyo",
+  AltDongYoyoArch: 'altdongyoyoarch',
+  AltDongArchYoyo: 'altdongarchyoyo',
 
-  AltArchYoyoDong: "altarchyoyodong",
-  AltArchDongYoyo: "altarchdongyoyo",
+  AltArchYoyoDong: 'altarchyoyodong',
+  AltArchDongYoyo: 'altarchdongyoyo',
 };
 
-const STORAGE_KEY = "audioType";
+const STORAGE_KEY = 'audioType';
 
 // default fallback
-let audioType: string = "altdongyoyoarch";  // default to AltYoyoDongArch
+const audioType: string = 'altyoyoarchdong'; // default to altyoyoarchdong
 
 // load on startup
 // chrome.storage.sync.get(STORAGE_KEY, (res) => {
@@ -66,18 +116,17 @@ let audioType: string = "altdongyoyoarch";  // default to AltYoyoDongArch
 
 //   // optional: initialize your logic here
 //   initAudioMode(audioType);
-// });
 
 function initAudioMode(type: string) {
   // your setup logic
-  if (type === "off") {
+  if (type === 'off') {
     // console.log("Audio disabled");
   } else {
     // console.log("Audio mode:", type);
   }
 }
 
-    initAudioMode(audioType);
+initAudioMode(audioType);
 
 // chrome.storage.onChanged.addListener((changes, area) => {
 //   if (area === "sync" && changes.audioType) {
@@ -85,33 +134,29 @@ function initAudioMode(type: string) {
 //     // console.log("Audio type updated:", audioType);
 
 //     initAudioMode(audioType);
-//   }
+
 // });
 
 function playTTS(zhuyin: any) {
-
   const utterance = new SpeechSynthesisUtterance(zhuyin);
-  utterance.lang = "zh-CN";
+  utterance.lang = 'zh-CN';
   speechSynthesis.speak(utterance);
-
 }
 
-
-function playAudioFile(numbered_pinyin: any, audioTypeDongYoyo: any, zhuyin: any) {
-
+function playAudioFile(
+  numbered_pinyin: any,
+  audioTypeDongYoyo: any,
+  zhuyin: any
+) {
   // console.log("Playing audio for:", numbered_pinyin, "with type:", audioTypeDongYoyo, "and zhuyin:", zhuyin);
 
-  const audioUri = `audio/${audioTypeDongYoyo}/${numbered_pinyin}.mp3`
-
-
+  const audioUri = `audio/${audioTypeDongYoyo}/${numbered_pinyin}.mp3`;
 
   // const audioUrl = chrome.runtime.getURL(audioUri);
-          //  const audioUrl =   browser.runtime.getURL(encodeURIComponent(`${audioUri}`) )
-          const audioUrl =   browser.runtime.getURL(`${audioUri}`)
+  //  const audioUrl =   browser.runtime.getURL(encodeURIComponent(`${audioUri}`) )
+  const audioUrl = browser.runtime.getURL(`${audioUri}`);
 
-          //  console.log("Audio URL:", audioUrl);
-
-
+  //  console.log("Audio URL:", audioUrl);
 
   const audio = new Audio(audioUrl);
 
@@ -120,34 +165,32 @@ function playAudioFile(numbered_pinyin: any, audioTypeDongYoyo: any, zhuyin: any
     // console.log(`playing tts ${zhuyin}`)
     playTTS(zhuyin);
   });
-
 }
 
 function normalizeTone(str: string) {
   // if ends with 1–4 → keep as is
-  if (/[1-4]$/.test(str)) return str;
+  if (/[1-4]$/.test(str)) {return str;}
 
   // otherwise remove ALL trailing numbers and add 1
-  return str.replace(/\d+$/, "") + "1";
+  return str.replace(/\d+$/, '') + '1';
 }
-
 
 const individualsPinyinIntials: { [key: string]: string } = {
-  b: "bo",
-  p: "po",
-  m: "mo",
-  f: "fo",
-  d: "de",
-  t: "te",
-  n: "ne",
-  l: "le",
-  g: "ge",
-  k: "ke",
-  h: "he",
-  j: "ji",
-  q: "qi",
-  x: "xi"
-}
+  b: 'bo',
+  p: 'po',
+  m: 'mo',
+  f: 'fo',
+  d: 'de',
+  t: 'te',
+  n: 'ne',
+  l: 'le',
+  g: 'ge',
+  k: 'ke',
+  h: 'he',
+  j: 'ji',
+  q: 'qi',
+  x: 'xi',
+};
 
 function replaceIndividualsPinyinIntials(str: string) {
   return str.replace(
@@ -157,45 +200,36 @@ function replaceIndividualsPinyinIntials(str: string) {
 }
 
 function convertNumberedPinyin(numbered_pinyin: string) {
-
   let converted = numbered_pinyin;
 
+  converted = converted.replace(/ê/g, 'ye');
+  converted = converted.replace(/ü/g, 'v');
+  converted = converted.replace(/:/g, '');
 
-  converted = converted.replace(/ê/g, "ye");
-  converted = converted.replace(/ü/g, "v");
-  converted = converted.replace(/:/g, "");
-
-  converted = replaceIndividualsPinyinIntials(converted)
+  converted = replaceIndividualsPinyinIntials(converted);
 
   converted = normalizeTone(converted);
 
-
-  return converted
+  return converted;
 }
-
 
 let lastPlayedNumberedPinyin: string | null = null;
 let lastPlayedAudioType: string | null = null;
 
-
 function playWord(word: string) {
-
-
-  const zhuyin = p2z(word, p2z_options) //.replace(/\d+\s*$/, "");  // remove trailing number from zhuyin
+  const zhuyin = p2z(word, p2z_options); //.replace(/\d+\s*$/, "");  // remove trailing number from zhuyin
 
   const pinyin = z2p(zhuyin, z2p_options);
   const numbered_pinyin = z2p(zhuyin, z2np_options);
 
-  if (zhuyin.length === 0) return;
-  if (pinyin.length === 0) return;
-  if (numbered_pinyin.length === 0) return;
-
+  if (zhuyin.length === 0) {return;}
+  if (pinyin.length === 0) {return;}
+  if (numbered_pinyin.length === 0) {return;}
 
   // console.log("Clicked word:", word);
   // console.log("Zhuyin:", zhuyin);
   // console.log("Pinyin:", pinyin);
   // console.log("Numbered Pinyin:", numbered_pinyin);
-
 
   if (audioType === AudioType.Off) {
     return;
@@ -206,16 +240,18 @@ function playWord(word: string) {
     return;
   }
 
-  const convertedNumberedPinyin = convertNumberedPinyin(numbered_pinyin)
+  const convertedNumberedPinyin = convertNumberedPinyin(numbered_pinyin);
 
   // console.log("Converted Numbered Pinyin:", convertedNumberedPinyin);
 
-  if (audioType === AudioType.Dong || audioType === AudioType.Yoyo || audioType === AudioType.Arch) {
+  if (
+    audioType === AudioType.Dong ||
+    audioType === AudioType.Yoyo ||
+    audioType === AudioType.Arch
+  ) {
     playAudioFile(convertedNumberedPinyin, audioType, zhuyin);
     return;
   }
-
-
 
   if (lastPlayedNumberedPinyin === convertedNumberedPinyin) {
     switch (audioType) {
@@ -327,108 +363,15 @@ function playWord(word: string) {
   playAudioFile(lastPlayedNumberedPinyin, lastPlayedAudioType, zhuyin);
 
   return;
-
-
-
 }
 
-
-
-
-
-function isWordChar(ch:string) {
+function isWordChar(ch: string) {
   return /[a-zA-Z0-9êāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüÜ\u3105-\u312F˙ˊˇˋ':]/u.test(ch);
 }
 
-// document.addEventListener("click", (e) => {
-
-//   // const selectedText = window.getSelection().toString().trim().toLowerCase(); 
-//   // if (!selectedText) return;
-
-//   //     console.log("Selected text:", selectedText);
-
-//   //   // const target = e.target;
-
-//   //   // if (!target || !target.textContent) return;
-
-//   //   // const text = target.textContent.trim().toLowerCase();
-
-//   //   // console.log("Clicked text:", text);
-
-
-
-//   const range = document.caretRangeFromPoint?.(e.clientX, e.clientY);
-//   if (!range) return;
-
-//   const node = range.startContainer;
-
-//   if (node.nodeType !== Node.TEXT_NODE) return;
-
-//   const text = node.textContent;
-//   const offset = range.startOffset;
-
-//   let start = offset;
-//   let end = offset;
-
-//   while (start > 0 && isWordChar(text[start - 1])) {
-//     start--;
 //   }
 
-//   while (end < text.length && isWordChar(text[end])) {
-//     end++;
-//   }
-
-//   const word = text.slice(start, end).trim().toLowerCase();
-
-//   if (word.length === 0) return;
-
-
-//   playWord(word);
 // });
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-import {
-  Gloss,
-  KanjiInfo,
-  LangSource,
-  ReadingInfo,
-  groupSenses,
-} from '@birchill/jpdict-idb';
-import { countMora, moraSubstring } from '@birchill/normal-jp';
-import { getHanviet } from 'hanviet-pinyin-words';
-import PinyinConverter from 'pinyin-converter';
-
-
-import { Sense, WordResult } from '../../background/search-result';
-import { PartOfSpeechDisplay } from '../../common/content-config-params';
-import { highPriorityLabels } from '../../common/priority-labels';
-import { html } from '../../utils/builder';
-import { convert_to_toned_pinyin, convert_to_zhuyin } from '../../utils/romaji';
-import { getFilteredTags } from '../../utils/verb-tags';
-
-import { NamePreview } from '../query';
-
-import { CopyState } from './copy-state';
-import { renderStar } from './icons';
-import { getLangTag } from './lang-tag';
-import { renderMetadata } from './metadata';
-import { renderName } from './names';
-import { getSelectedIndex } from './selected-index';
-import { containerHasSelectedText } from './selection';
-import type { ShowPopupOptions, StartCopyCallback } from './show-popup';
 
 export function renderWordEntries({
   entries,
@@ -548,29 +491,19 @@ export function renderWordEntries({
       const trigger = lastPointerType === 'mouse' ? 'mouse' : 'touch';
       // options.onStartCopy?.(index + numNames, trigger);
       // console.log('onStartCopy', index + numNames, trigger);
-          if (entry.romaji?.length) {
-      const pinyin_words = preprocess_pinyin(entry.romaji[0]);
-      // console.log('pinyin_words', pinyin_words);
+      if (entry.romaji?.length) {
+        const pinyin_words = preprocess_pinyin(entry.romaji[0]);
+        // console.log('pinyin_words', pinyin_words);
 
+        for (let i = 0; i < pinyin_words.length; i++) {
+          setTimeout(() => {
+            if (pinyin_words[i].length === 0) {return;}
 
-  for (let i = 0; i < pinyin_words.length; i++) {
-    setTimeout(() => {
-
-        if (pinyin_words[i].length === 0) return;
-
-
-  playWord(pinyin_words[i]);
-      console.log("Playing:", pinyin_words[i]); // Replace with your audio/speech logic
-    }, i * 1000); // 0ms, 1000ms, 2000ms, 3000ms...
-  }
-
-
-
-
-
-
-          }
-
+            playWord(pinyin_words[i]);
+            console.log('Playing:', pinyin_words[i]); // Replace with your audio/speech logic
+          }, i * 1000); // 0ms, 1000ms, 2000ms, 3000ms...
+        }
+      }
     });
 
     const headingDiv = html('div', {});
@@ -817,7 +750,9 @@ export function renderWordEntries({
     function getZhuyinTone(syllable: string): number {
       for (const ch of syllable) {
         const tone = ZHUYIN_TONE_MARKS[ch];
-        if (tone) {return tone;}
+        if (tone) {
+          return tone;
+        }
       }
       return 1; // no mark = 1st tone
     }
@@ -833,7 +768,9 @@ export function renderWordEntries({
     function getPinyinTone(syllable: string): number {
       for (const [toneStr, vowels] of Object.entries(PINYIN_TONE_VOWELS)) {
         for (const ch of syllable) {
-          if (vowels.includes(ch)) {return Number(toneStr);}
+          if (vowels.includes(ch)) {
+            return Number(toneStr);
+          }
         }
       }
       return 5; // no diacritic = neutral tone
@@ -1569,5 +1506,3 @@ function renderLangSources(sources: Array<LangSource>): HTMLElement {
 
   return sourceLangSpan;
 }
-
-
